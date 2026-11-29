@@ -1,0 +1,2363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water Jug Foraging Task</title>
+    <style>
+
+        :root {
+            --primary: #3182ce;
+            --primary-hover: #2b6cb0;
+            --success: #38a169;
+            --success-light: #48bb78;
+            --danger: #e53e3e;
+            --danger-light: #fc8181;
+            --warning: #dd6b20;
+            --warning-hover: #c05621;
+            --gold: #d69e2e;
+            --secondary: #718096;
+            --dark: #2c3e50;
+            --bg: #f0f2f5;
+            --card-bg: #ffffff;
+            --border: #cbd5e0;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding: 18px 14px;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 960px;
+            text-align: center;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 30px 36px;
+            border-radius: 14px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .card.center {
+            text-align: center;
+        }
+
+        h1, h2, h3 {
+            color: var(--dark);
+            margin-top: 0;
+        }
+
+        p, li {
+            line-height: 1.6;
+            font-size: 16px;
+        }
+
+        /* Consent & Instructions Formatting */
+        .consent-box {
+            max-height: 440px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px 24px;
+            background: #f8fafc;
+            margin-bottom: 20px;
+            user-select: text;
+        }
+
+        .consent-box h3 {
+            margin-top: 18px;
+            margin-bottom: 6px;
+            font-size: 17px;
+            color: #1a202c;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 4px;
+        }
+
+        .consent-box h3:first-child {
+            margin-top: 0;
+        }
+
+        .scoring-box {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 14px 0;
+        }
+
+        .checkbox-group {
+            margin: 14px 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            margin-top: 3px;
+            cursor: pointer;
+        }
+
+        /* Top Session Bar & Badges */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: var(--card-bg);
+            padding: 14px 20px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .badge-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .stat-badge {
+            background: var(--dark);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 15px;
+            min-width: 105px;
+            text-align: center;
+        }
+
+        .stat-badge.score-badge {
+            background: var(--gold);
+            color: #fff;
+        }
+
+        .stat-badge.practice-badge {
+            background: var(--primary);
+        }
+
+        .timer-warning {
+            background: var(--danger) !important;
+            animation: pulseWarning 1s infinite;
+        }
+
+        @keyframes pulseWarning {
+            50% { opacity: 0.7; }
+        }
+
+        .feedback-banner {
+            min-height: 26px;
+            font-weight: 700;
+            font-size: 16px;
+            margin-top: 6px;
+            transition: opacity 0.2s;
+        }
+
+        .feedback-success { color: var(--success); }
+        .feedback-error { color: var(--danger); }
+        .feedback-info { color: var(--primary); }
+        .feedback-warning { color: var(--warning); }
+
+        /* Controls & Buttons */
+        .controls {
+            margin-top: 16px;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 13px 22px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            touch-action: manipulation;
+            transition: transform 0.1s, background-color 0.2s, opacity 0.2s;
+        }
+
+        button:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-warning { background: var(--warning); color: white; }
+        .btn-warning:hover:not(:disabled) { background: var(--warning-hover); }
+        .btn-secondary { background: var(--secondary); color: white; }
+        .btn-dark { background: var(--dark); color: white; }
+
+        /* Travel Delay Screen */
+        .travel-container {
+            padding: 50px 30px;
+        }
+
+        .travel-feedback {
+            font-size: 22px;
+            font-weight: 800;
+            margin: 14px 0;
+            min-height: 30px;
+        }
+
+        .progress-track {
+            width: 100%;
+            max-width: 500px;
+            height: 22px;
+            background: #e2e8f0;
+            border-radius: 12px;
+            margin: 22px auto;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--primary), var(--success-light));
+            transition: width 0.08s linear;
+        }
+
+        /* Questionnaire Styles */
+        .form-section {
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .form-row {
+            margin-bottom: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-row label {
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .form-row input[type="number"],
+        .form-row input[type="text"],
+        .form-row select {
+            padding: 10px 12px;
+            font-size: 15px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            width: 100%;
+            max-width: 380px;
+        }
+
+        .form-row textarea {
+            padding: 10px 12px;
+            font-size: 15px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            width: 100%;
+            max-width: 680px;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        .radio-inline-group {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+
+        .radio-inline-group label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .radio-inline-group input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .survey-table {
+            width: 100%;
+            min-width: 540px;
+            border-collapse: collapse;
+            margin-top: 12px;
+            font-size: 14px;
+        }
+
+        .survey-table th, .survey-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: center;
+        }
+
+        .survey-table td.question-col {
+            text-align: left;
+            font-weight: 500;
+            width: 50%;
+        }
+
+        .survey-table tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+
+        .survey-table input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        #data-output {
+            text-align: left;
+            background: #1a202c;
+            color: #e2e8f0;
+            padding: 16px;
+            border-radius: 8px;
+            max-height: 240px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            margin-top: 18px;
+            user-select: text;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 10px 8px;
+            }
+            .card {
+                padding: 18px 16px;
+            }
+            p, li {
+                font-size: 15px;
+            }
+            .top-bar {
+                padding: 10px 12px;
+                justify-content: center;
+            }
+            .stat-badge {
+                font-size: 13px;
+                padding: 6px 11px;
+                min-width: auto;
+            }
+            button {
+                padding: 11px 16px;
+                font-size: 14px;
+            }
+            .controls {
+                gap: 8px;
+            }
+            .travel-container {
+                padding: 32px 16px;
+            }
+        }
+
+        /* Water Jug Specific Styles (Responsive for Smartphone & Desktop) */
+        .goal-banner {
+            background: var(--card-bg);
+            padding: 16px 20px;
+            border-radius: 12px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .goal-label {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--secondary);
+            font-weight: 700;
+        }
+
+        .target-pill {
+            font-size: clamp(24px, 5vw, 32px);
+            font-weight: 800;
+            color: var(--primary);
+            background: #ebf8ff;
+            border: 3px solid var(--primary);
+            border-radius: 50px;
+            padding: 6px 32px;
+        }
+
+        .jug-stage {
+            background: var(--card-bg);
+            padding: 24px 16px 18px 16px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .jug-container {
+            display: flex;
+            justify-content: center;
+            gap: clamp(32px, 10vw, 76px);
+            align-items: flex-end;
+            height: 260px;
+            margin: 6px 0 12px 0;
+        }
+
+        .jug-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .jug {
+            border: 4px solid var(--dark);
+            border-top: none;
+            border-radius: 0 0 12px 12px;
+            width: clamp(76px, 20vw, 100px);
+            position: relative;
+            background: #f8fafc;
+            cursor: pointer;
+            overflow: hidden;
+            touch-action: manipulation;
+            transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .jug.selected {
+            border-color: var(--primary);
+            box-shadow: 0 0 18px rgba(49, 130, 206, 0.4);
+            transform: translateY(-4px);
+        }
+
+        .water {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(180deg, #63b3ed, #3182ce);
+            transition: height 0.25s ease;
+        }
+
+        .liter-text {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--dark);
+        }
+
+        .jug-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--secondary);
+        }
+
+        .jug-name.selected-label {
+            color: var(--primary);
+        }
+
+        .control-row-leave {
+            margin-top: 10px;
+        }
+
+        @media (max-width: 640px) {
+            .jug-container {
+                height: 220px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- ==================== STAGE 1: INFORMED CONSENT ==================== -->
+    <div id="consent-screen" class="card">
+        <h1>Water Jug Problem-Solving &amp; Foraging Study</h1>
+        <p>Please read the following information carefully before deciding whether to participate in this research study.</p>
+
+        <div class="consent-box">
+            <h3>1. Purpose of the Study</h3>
+            <p>You are invited to participate in a scientific research study investigating search behaviors, information foraging, and decision-making strategies in complex task environments. This research aims to understand how individuals search for solutions, allocate their time across varying task difficulties, and decide when to persist or move on to a new problem.</p>
+
+            <h3>2. What You Will Do (Procedure)</h3>
+            <p>If you agree to participate, you will complete an interactive online session consisting of three parts:</p>
+            <ul>
+                <li><strong>Practice Round:</strong> A brief introductory trial to familiarize yourself with the Water Jug puzzle interface and controls.</li>
+                <li><strong>Main Foraging Task (12 Minutes):</strong> You will be presented with a series of water jug puzzles ("patches"), each with two jugs of different capacities and a target water volume. Your goal is to measure the exact target volume in either jug using Fill, Pour, and Empty actions to accumulate points. You earn <strong>+10 points</strong> for each solved puzzle. On every puzzle, you also have two options to leave early: clicking <strong>Impossible to solve</strong> earns <strong>+10 points</strong> if the puzzle is truly impossible, or <strong>-5 points</strong> if it was actually solvable; clicking <strong>Skip to the next one</strong> earns <strong>0 points</strong> if the puzzle was solvable, or <strong>-5 points</strong> if it was actually impossible. Moving between puzzles involves a brief travel delay. Puzzles vary considerably in difficulty, and some puzzles are impossible to solve.</li>
+                <li><strong>Post-Task Questionnaire (approx. 4 to 5 Minutes):</strong> Following the task, you will answer brief demographic questions (age, gender, educational background, language proficiency), brief questions about your task strategies and any conditions you feel might affect your results, an 18-item self-report questionnaire regarding everyday attention, organization, and activity patterns (the Adult ADHD Self-Report Scale, ASRS-v1.1), and a 10-item self-report questionnaire regarding general feelings about yourself (the Rosenberg Self-Esteem Scale).</li>
+            </ul>
+
+            <h3>3. Eligibility Requirements</h3>
+            <p>To participate in this study, you must be at least <strong>18 years of age</strong>, have normal or corrected-to-normal vision, and be fluent in English.</p>
+
+            <h3>4. Duration, Risks, and Compensation</h3>
+            <p>The entire study takes approximately <strong>15 to 20 minutes</strong> to complete. There are no known physical, psychological, or economic risks associated with participating beyond those encountered in everyday computer or smartphone use. If you are participating via the university SONA study pool, you will receive <strong>0.5 VPH (half a SONA credit)</strong> upon completion of the study. If you are participating via another recruitment platform, you will receive the compensation or course credit specified on that platform.</p>
+
+            <h3>5. Data Collection, Anonymity, and Privacy</h3>
+            <p>During the experiment, we record behavioral performance metrics including response latency, click counts, jug actions and moves, Giving-Up Time (GUT), leaving decisions, and your responses to the demographic, strategy, attention, and self-esteem questionnaires. All collected data is <strong>strictly anonymous</strong>. Any platform participant codes (such as a SONA survey code) are used solely to verify participation and grant your 0.5 VPH credit automatically, and are stripped prior to scientific analysis and publication. Anonymized data will be stored securely on password-protected university servers and may be shared in open-science repositories (such as Zenodo or the Open Science Framework, OSF) in aggregate, fully de-identified form to support scientific transparency and reproducibility. Your data will be used exclusively for academic research and teaching purposes.</p>
+
+            <h3>6. Voluntary Participation and Right to Withdraw</h3>
+            <p>Your participation in this study is completely voluntary. You are free to withdraw your consent and discontinue participation at any time during the experiment simply by closing your browser window, without giving a reason and without any penalty or loss of statutory rights. Because data is stored anonymously upon submission, withdrawal of individual data is no longer possible once the final submission at the end of the study has been completed.</p>
+
+            <h3>7. Statement of Informed Consent</h3>
+            <p>By checking the boxes below and clicking "I Consent &amp; Continue", you confirm that you have read and understood all of the information provided above, that you meet the eligibility criteria, and that you voluntarily agree to participate in this study.</p>
+        </div>
+
+        <label class="checkbox-group">
+            <input type="checkbox" id="consent-check-1" onchange="validateConsent()">
+            <span>I confirm that I have read and understood the study information above, including how my anonymized data will be collected, stored, and used for scientific research.</span>
+        </label>
+        <label class="checkbox-group">
+            <input type="checkbox" id="consent-check-2" onchange="validateConsent()">
+            <span>I confirm that I am at least 18 years old and understand that my participation is completely voluntary and that I may withdraw at any time before final submission.</span>
+        </label>
+
+        <div style="text-align: center; margin-top: 24px;">
+            <button id="btn-consent" class="btn-primary" disabled onclick="proceedToInstructions()">I Consent &amp; Continue</button>
+        </div>
+    </div>
+
+
+    <!-- ==================== STAGE 2: INSTRUCTIONS ==================== -->
+    <div id="instructions-screen" class="card hidden">
+        <h1>Task Instructions: Water Jug Foraging</h1>
+        <p>In this task, you will solve water jug puzzles. Your goal is to measure the exact <strong>Target Amount</strong> of water in either Jug A or Jug B. You have <strong>12 minutes</strong> to earn as many points as possible.</p>
+        <ul>
+            <li><strong>How to Control the Jugs:</strong> Tap or click a jug to select it (highlighted in blue), then use <strong>Fill</strong> (fills the selected jug to capacity), <strong>Pour</strong> (pours water from the selected jug into the other jug until either the source is empty or the destination is full), or <strong>Empty</strong> (empties the selected jug).</li>
+            <li><strong>Difficulty &amp; Impossible Puzzles:</strong> Puzzles vary in difficulty, and <strong>some puzzles are impossible to solve</strong> (no sequence of fills, pours, and empties can produce the target amount). You will not be told in advance how many puzzles of each difficulty or how many impossible puzzles will appear.</li>
+        </ul>
+
+        <div class="scoring-box">
+            <strong>Scoring Rules:</strong>
+            <ul style="margin: 8px 0 0 0;">
+                <li><strong>Measure the exact target amount:</strong> <strong>+10 Points</strong></li>
+                <li><strong>Impossible to solve:</strong> <strong>+10 Points</strong> if the puzzle was truly impossible, or <strong>-5 Points</strong> if it was actually solvable.</li>
+                <li><strong>Skip to the next one:</strong> <strong>0 Points</strong> (saves time) if the puzzle was solvable, or <strong>-5 Points</strong> if it was actually impossible and you missed it.</li>
+            </ul>
+        </div>
+
+        <p>Whenever you solve or leave a puzzle, there is a short <strong>3-second travel delay</strong> before the next puzzle appears. First, let's complete <strong>1 quick practice puzzle</strong> so you can try the controls before the 12-minute timer starts.</p>
+        <div style="text-align: center; margin-top: 22px;">
+            <button class="btn-primary" onclick="startPractice()">Start Practice Round</button>
+        </div>
+    </div>
+
+    <!-- ==================== STAGE 3: TRAVEL DELAY SCREEN ==================== -->
+    <div id="travel-screen" class="card center travel-container hidden">
+        <h2>Moving to the Next Puzzle...</h2>
+        <div id="travel-feedback-msg" class="travel-feedback"></div>
+        <div class="progress-track">
+            <div class="progress-fill" id="travel-progress-bar"></div>
+        </div>
+        <p><strong>Next puzzle in <span id="travel-countdown">3.0</span>s</strong></p>
+    </div>
+
+    <!-- ==================== STAGE 4: GAME SCREEN ==================== -->
+    <div id="game-screen" class="hidden">
+        <div class="top-bar">
+            <div class="badge-group">
+                <div class="stat-badge" id="trial-badge">Trial 1</div>
+                <div class="stat-badge practice-badge hidden" id="practice-indicator">PRACTICE ROUND</div>
+            </div>
+            <div class="badge-group">
+                <div class="stat-badge" id="timer-display">Time: 12:00</div>
+                <div class="stat-badge score-badge">Score: <span id="current-score">0</span></div>
+            </div>
+        </div>
+
+        <div class="goal-banner">
+            <div class="goal-label">Target Volume</div>
+            <div class="target-pill">GOAL: <span id="target-val">0</span>L</div>
+            <div class="feedback-banner" id="feedback-msg"></div>
+        </div>
+
+        <div class="jug-stage">
+            <div class="jug-container">
+                <div class="jug-wrapper">
+                    <div class="liter-text"><span id="valA">0</span> / <span id="maxA">5</span>L</div>
+                    <div id="jugA" class="jug selected" onclick="selectJug('A')">
+                        <div id="waterA" class="water" style="height: 0%;"></div>
+                    </div>
+                    <div id="labelA" class="jug-name selected-label">Jug A (Selected)</div>
+                </div>
+                <div class="jug-wrapper">
+                    <div class="liter-text"><span id="valB">0</span> / <span id="maxB">3</span>L</div>
+                    <div id="jugB" class="jug" onclick="selectJug('B')">
+                        <div id="waterB" class="water" style="height: 0%;"></div>
+                    </div>
+                    <div id="labelB" class="jug-name">Jug B</div>
+                </div>
+            </div>
+
+            <div class="controls" id="standard-controls">
+                <button class="btn-dark" id="btn-fill" onclick="fillJug()">Fill</button>
+                <button class="btn-primary" id="btn-pour" onclick="transfer()">Pour</button>
+                <button class="btn-secondary" id="btn-empty" onclick="emptyJug()">Empty</button>
+            </div>
+
+            <div class="controls control-row-leave" id="skip-controls">
+                <button class="btn-danger" id="btn-impossible" onclick="leaveTrial('impossible')">Impossible to solve</button>
+                <button class="btn-warning" id="btn-skip" onclick="leaveTrial('skip')">Skip to the next one</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== POST-PRACTICE TRANSITION ==================== -->
+    <div id="post-practice-screen" class="card center hidden">
+        <h2>Practice Complete!</h2>
+        <p>You are now ready for the main <strong>12-minute Water Jug Foraging session</strong>.</p>
+        <p>Remember: <strong>+10 pts</strong> for solving, <strong>Impossible to solve</strong> (+10 if truly impossible, -5 if solvable), and <strong>Skip to the next one</strong> (0 if solvable, -5 if impossible). Earn as many points as possible before time runs out!</p>
+        <div style="margin-top: 24px;">
+            <button class="btn-primary" onclick="startMainExperiment()">Begin 12-Minute Session</button>
+        </div>
+    </div>
+
+
+    <!-- ==================== STAGE 5: UNIFIED POST-TASK QUESTIONNAIRE ==================== -->
+    <div id="questionnaire-screen" class="card hidden">
+        <h2>Post-Task Questionnaire</h2>
+        <p>The 12-minute foraging session is complete! Before finishing and receiving your 0.5 VPH SONA credit, please complete the brief questions below.</p>
+
+        <div class="form-section">
+            <h3>Part 1: Demographic Information &amp; Task Strategy</h3>
+
+            <div class="form-row">
+                <label for="demo-age">1. What is your age (in years)?</label>
+                <input type="number" id="demo-age" min="18" max="100" placeholder="e.g., 23">
+            </div>
+
+            <div class="form-row">
+                <label for="demo-gender">2. How do you describe your gender?</label>
+                <select id="demo-gender">
+                    <option value="">-- Please select --</option>
+                    <option value="female">Female / Woman</option>
+                    <option value="male">Male / Man</option>
+                    <option value="nonbinary">Non-binary / Gender diverse</option>
+                    <option value="self_describe">Prefer to self-describe</option>
+                    <option value="prefer_not">Prefer not to say</option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <label for="demo-education">3. What is your highest completed or current level of education?</label>
+                <select id="demo-education">
+                    <option value="">-- Please select --</option>
+                    <option value="high_school">High school / Secondary school</option>
+                    <option value="bachelor">Bachelor's degree (or currently enrolled)</option>
+                    <option value="master">Master's degree (or currently enrolled)</option>
+                    <option value="doctorate">Doctorate / PhD (or currently enrolled)</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <label for="demo-english">4. How would you rate your English reading proficiency?</label>
+                <select id="demo-english">
+                    <option value="">-- Please select --</option>
+                    <option value="native">Native speaker</option>
+                    <option value="fluent">Fluent / Advanced (C1 to C2)</option>
+                    <option value="intermediate">Intermediate (B1 to B2)</option>
+                    <option value="basic">Basic (A1 to A2)</option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <label for="demo-strategy-giveup">5. What strategy did you use to decide when to skip or give up on a puzzle?</label>
+                <textarea id="demo-strategy-giveup" rows="3" placeholder="Briefly describe your strategy..."></textarea>
+            </div>
+
+            <div class="form-row">
+                <label for="demo-strategy-impossible">6. How did you try to tell whether an item was impossible to solve?</label>
+                <textarea id="demo-strategy-impossible" rows="3" placeholder="Briefly describe how you spotted or judged impossible puzzles..."></textarea>
+            </div>
+
+            <div class="form-row">
+                <label>7. Do you have any other condition (for example, medical, neurological, visual, or learning related) that you feel might impact your results?</label>
+                <div class="radio-inline-group">
+                    <label><input type="radio" name="other_condition_has" value="no" onchange="toggleConditionDetails()"> No</label>
+                    <label><input type="radio" name="other_condition_has" value="yes" onchange="toggleConditionDetails()"> Yes</label>
+                    <label><input type="radio" name="other_condition_has" value="prefer_not" onchange="toggleConditionDetails()"> Prefer not to say</label>
+                </div>
+            </div>
+
+            <div class="form-row hidden" id="condition-details-row">
+                <label for="demo-condition-details">If yes, please describe the condition or how it might impact your results (optional):</label>
+                <textarea id="demo-condition-details" rows="2" placeholder="Optional details..."></textarea>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3>Part 2: Everyday Attention &amp; Activity Patterns (ASRS-v1.1)</h3>
+            <p>Please answer the questions below, rating yourself on each of the criteria shown. Select the option that best describes how you have felt and conducted yourself <strong>over the past 6 months</strong>.</p>
+
+            <div class="table-scroll">
+                <table class="survey-table">
+                    <thead>
+                        <tr>
+                            <th style="text-align: left;">Over the past 6 months, how often have you...</th>
+                            <th>Never<br>(0)</th>
+                            <th>Rarely<br>(1)</th>
+                            <th>Sometimes<br>(2)</th>
+                            <th>Often<br>(3)</th>
+                            <th>Very Often<br>(4)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="asrs-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3>Part 3: General Feelings About Yourself</h3>
+            <p>Below is a list of statements dealing with your general feelings about yourself. Please indicate how strongly you agree or disagree with each statement.</p>
+
+            <div class="table-scroll">
+                <table class="survey-table">
+                    <thead>
+                        <tr>
+                            <th style="text-align: left;">Statement</th>
+                            <th>Strongly Disagree<br>(0)</th>
+                            <th>Disagree<br>(1)</th>
+                            <th>Agree<br>(2)</th>
+                            <th>Strongly Agree<br>(3)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rses-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="questionnaire-error" class="feedback-banner feedback-error" style="text-align: center;"></div>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <button class="btn-primary" id="btn-submit-survey" onclick="submitQuestionnaire()">Submit &amp; Finish Study</button>
+        </div>
+    </div>
+
+    <!-- ==================== STAGE 6: FINISH / SONA REDIRECT SCREEN ==================== -->
+    <div id="finish-screen" class="card center hidden">
+        <h2 id="finish-title">Study Complete, Thank You!</h2>
+        <p>Thank you for participating in our research on information foraging and problem solving.</p>
+        <p style="font-size: 20px;">Final Score: <strong id="final-score-val">0</strong></p>
+        <p>Solved: <strong id="final-solved">0</strong> &nbsp;|&nbsp; Marked Impossible: <strong id="final-impossible">0</strong> &nbsp;|&nbsp; Skipped: <strong id="final-skipped">0</strong></p>
+        <p id="upload-status" class="feedback-banner feedback-info">Saving your data...</p>
+
+        <div id="sona-redirect-box" class="hidden" style="margin: 20px 0;">
+            <p id="sona-redirect-msg">Redirecting you back to SONA to automatically grant your <strong>0.5 VPH</strong> credit...</p>
+            <a id="sona-manual-link" href="#" style="text-decoration: none;">
+                <button class="btn-success" type="button">Return to SONA for 0.5 VPH Credit</button>
+            </a>
+        </div>
+
+        <div id="local-backup-controls" class="controls hidden">
+            <button class="btn-primary" onclick="downloadCSV()">Download Data (CSV)</button>
+            <button class="btn-secondary" onclick="downloadJSON()">Download Data (JSON)</button>
+        </div>
+
+        <div id="data-output" class="hidden"></div>
+    </div>
+
+</div>
+
+<script>
+    /* =========================================================================
+       EXPERIMENTAL CONFIGURATION (STUDENT B: WATER JUG PUZZLE)
+       ========================================================================= */
+    const CONFIG = {
+        TASK_NAME: "water_jug_foraging",
+        SESSION_TIME_SEC: 720,              // 12 minutes
+        TRAVEL_DELAY_SEC: 3.0,              // 3 seconds inter-patch travel delay
+        POINTS_SOLVE: 10,
+        POINTS_IMPOSSIBLE_CORRECT: 10,
+        POINTS_IMPOSSIBLE_WRONG: -5,
+        POINTS_SKIP_SOLVABLE: 0,
+        POINTS_SKIP_IMPOSSIBLE: -5,
+        ENABLE_FULLSCREEN: false,           // Kept false for smooth smartphone/tablet compatibility
+        DATAPIPE_EXPERIMENT_ID: "iSfmU3CvgXuf", // Student B's DataPipe ID (Zenodo)
+        SONA_COMPLETION_URL_BASE: "",       // Paste SONA Client-Side Completion URL ending with &survey_code=
+        SONA_REDIRECT_DELAY_MS: 2000
+    };
+
+    /* =========================================================================
+       PUZZLE BANK: 60 UNIQUE PUZZLES (15 EASY, 15 MEDIUM, 15 HARD, 15 IMPOSSIBLE)
+       ========================================================================= */
+    const practicePuzzle = {
+        id: "PRAC_01", caps: [5, 3], target: 4, difficulty: "medium", solvable: true, optimalMoves: 6,
+        block_number: 0, position_in_block: 0, is_repeat_cycle: 0
+    };
+
+    const allPuzzles = [
+        {
+                "id": "JE01",
+                "caps": [
+                        5,
+                        2
+                ],
+                "target": 3,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JE02",
+                "caps": [
+                        7,
+                        3
+                ],
+                "target": 4,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JE03",
+                "caps": [
+                        8,
+                        3
+                ],
+                "target": 5,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JE04",
+                "caps": [
+                        9,
+                        5
+                ],
+                "target": 4,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JE05",
+                "caps": [
+                        6,
+                        1
+                ],
+                "target": 5,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JE06",
+                "caps": [
+                        9,
+                        2
+                ],
+                "target": 7,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JE07",
+                "caps": [
+                        10,
+                        3
+                ],
+                "target": 7,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JE08",
+                "caps": [
+                        11,
+                        4
+                ],
+                "target": 7,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JE09",
+                "caps": [
+                        11,
+                        5
+                ],
+                "target": 6,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JE10",
+                "caps": [
+                        12,
+                        5
+                ],
+                "target": 7,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JE11",
+                "caps": [
+                        13,
+                        4
+                ],
+                "target": 9,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JE12",
+                "caps": [
+                        13,
+                        6
+                ],
+                "target": 7,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JE13",
+                "caps": [
+                        14,
+                        5
+                ],
+                "target": 9,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JE14",
+                "caps": [
+                        15,
+                        4
+                ],
+                "target": 11,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JE15",
+                "caps": [
+                        10,
+                        7
+                ],
+                "target": 3,
+                "difficulty": "easy",
+                "solvable": true,
+                "optimalMoves": 2
+        },
+        {
+                "id": "JM01",
+                "caps": [
+                        5,
+                        3
+                ],
+                "target": 4,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 6
+        },
+        {
+                "id": "JM02",
+                "caps": [
+                        8,
+                        5
+                ],
+                "target": 2,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 4
+        },
+        {
+                "id": "JM03",
+                "caps": [
+                        11,
+                        4
+                ],
+                "target": 3,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 4
+        },
+        {
+                "id": "JM04",
+                "caps": [
+                        9,
+                        4
+                ],
+                "target": 1,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 4
+        },
+        {
+                "id": "JM05",
+                "caps": [
+                        7,
+                        3
+                ],
+                "target": 1,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 4
+        },
+        {
+                "id": "JM06",
+                "caps": [
+                        8,
+                        3
+                ],
+                "target": 2,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 4
+        },
+        {
+                "id": "JM07",
+                "caps": [
+                        9,
+                        5
+                ],
+                "target": 1,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 4
+        },
+        {
+                "id": "JM08",
+                "caps": [
+                        10,
+                        3
+                ],
+                "target": 4,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 4
+        },
+        {
+                "id": "JM09",
+                "caps": [
+                        11,
+                        3
+                ],
+                "target": 5,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 4
+        },
+        {
+                "id": "JM10",
+                "caps": [
+                        12,
+                        5
+                ],
+                "target": 2,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 4
+        },
+        {
+                "id": "JM11",
+                "caps": [
+                        13,
+                        4
+                ],
+                "target": 5,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 4
+        },
+        {
+                "id": "JM12",
+                "caps": [
+                        13,
+                        5
+                ],
+                "target": 3,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 4
+        },
+        {
+                "id": "JM13",
+                "caps": [
+                        14,
+                        5
+                ],
+                "target": 4,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 4
+        },
+        {
+                "id": "JM14",
+                "caps": [
+                        11,
+                        6
+                ],
+                "target": 1,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 4
+        },
+        {
+                "id": "JM15",
+                "caps": [
+                        7,
+                        4
+                ],
+                "target": 1,
+                "difficulty": "medium",
+                "solvable": true,
+                "optimalMoves": 4
+        },
+        {
+                "id": "JH01",
+                "caps": [
+                        9,
+                        4
+                ],
+                "target": 6,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 8
+        },
+        {
+                "id": "JH02",
+                "caps": [
+                        11,
+                        7
+                ],
+                "target": 6,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 10
+        },
+        {
+                "id": "JH03",
+                "caps": [
+                        9,
+                        5
+                ],
+                "target": 7,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 12
+        },
+        {
+                "id": "JH04",
+                "caps": [
+                        13,
+                        5
+                ],
+                "target": 6,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 10
+        },
+        {
+                "id": "JH05",
+                "caps": [
+                        7,
+                        5
+                ],
+                "target": 1,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 8
+        },
+        {
+                "id": "JH06",
+                "caps": [
+                        7,
+                        4
+                ],
+                "target": 5,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 8
+        },
+        {
+                "id": "JH07",
+                "caps": [
+                        8,
+                        5
+                ],
+                "target": 4,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 10
+        },
+        {
+                "id": "JH08",
+                "caps": [
+                        11,
+                        6
+                ],
+                "target": 7,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 8
+        },
+        {
+                "id": "JH09",
+                "caps": [
+                        11,
+                        7
+                ],
+                "target": 5,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 12
+        },
+        {
+                "id": "JH10",
+                "caps": [
+                        13,
+                        7
+                ],
+                "target": 4,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 14
+        },
+        {
+                "id": "JH11",
+                "caps": [
+                        13,
+                        8
+                ],
+                "target": 6,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 10
+        },
+        {
+                "id": "JH12",
+                "caps": [
+                        14,
+                        9
+                ],
+                "target": 6,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 12
+        },
+        {
+                "id": "JH13",
+                "caps": [
+                        15,
+                        8
+                ],
+                "target": 5,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 14
+        },
+        {
+                "id": "JH14",
+                "caps": [
+                        12,
+                        7
+                ],
+                "target": 8,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 12
+        },
+        {
+                "id": "JH15",
+                "caps": [
+                        10,
+                        7
+                ],
+                "target": 5,
+                "difficulty": "hard",
+                "solvable": true,
+                "optimalMoves": 14
+        },
+        {
+                "id": "JI01",
+                "caps": [
+                        6,
+                        4
+                ],
+                "target": 3,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        },
+        {
+                "id": "JI02",
+                "caps": [
+                        8,
+                        6
+                ],
+                "target": 5,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        },
+        {
+                "id": "JI03",
+                "caps": [
+                        10,
+                        6
+                ],
+                "target": 7,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        },
+        {
+                "id": "JI04",
+                "caps": [
+                        14,
+                        10
+                ],
+                "target": 7,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        },
+        {
+                "id": "JI05",
+                "caps": [
+                        12,
+                        8
+                ],
+                "target": 10,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        },
+        {
+                "id": "JI06",
+                "caps": [
+                        14,
+                        8
+                ],
+                "target": 9,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        },
+        {
+                "id": "JI07",
+                "caps": [
+                        16,
+                        10
+                ],
+                "target": 9,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        },
+        {
+                "id": "JI08",
+                "caps": [
+                        9,
+                        6
+                ],
+                "target": 5,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        },
+        {
+                "id": "JI09",
+                "caps": [
+                        12,
+                        9
+                ],
+                "target": 5,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        },
+        {
+                "id": "JI10",
+                "caps": [
+                        15,
+                        9
+                ],
+                "target": 7,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        },
+        {
+                "id": "JI11",
+                "caps": [
+                        15,
+                        6
+                ],
+                "target": 8,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        },
+        {
+                "id": "JI12",
+                "caps": [
+                        18,
+                        12
+                ],
+                "target": 8,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        },
+        {
+                "id": "JI13",
+                "caps": [
+                        15,
+                        10
+                ],
+                "target": 8,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        },
+        {
+                "id": "JI14",
+                "caps": [
+                        16,
+                        12
+                ],
+                "target": 6,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        },
+        {
+                "id": "JI15",
+                "caps": [
+                        20,
+                        15
+                ],
+                "target": 11,
+                "difficulty": "impossible",
+                "solvable": false,
+                "optimalMoves": -1
+        }
+];
+
+
+    const AudioEngine = {
+        ctx: null,
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+            }
+        },
+        playTone(freq, type, duration, startTimeOffset = 0) {
+            try {
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime + startTimeOffset);
+                gain.gain.setValueAtTime(0.11, this.ctx.currentTime + startTimeOffset);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + startTimeOffset + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(this.ctx.currentTime + startTimeOffset);
+                osc.stop(this.ctx.currentTime + startTimeOffset + duration);
+            } catch (e) {}
+        },
+        click() { this.playTone(520, "sine", 0.07); },
+        undo()  { this.playTone(380, "sine", 0.07); },
+        clear() { this.playTone(300, "triangle", 0.12); },
+        start() {
+            this.playTone(440, "sine", 0.12, 0);
+            this.playTone(554, "sine", 0.12, 0.1);
+            this.playTone(659, "sine", 0.20, 0.2);
+        },
+        win() {
+            this.playTone(523.25, "triangle", 0.12, 0);
+            this.playTone(659.25, "triangle", 0.12, 0.1);
+            this.playTone(783.99, "triangle", 0.12, 0.2);
+            this.playTone(1046.50, "triangle", 0.26, 0.3);
+        },
+        skip() {
+            this.playTone(420, "sine", 0.12, 0);
+            this.playTone(360, "sine", 0.16, 0.1);
+        },
+        error() {
+            this.playTone(230, "sawtooth", 0.18, 0);
+        }
+    };
+
+
+    /* =========================================================================
+       18-ITEM ASRS-v1.1 & 10-ITEM ROSENBERG SELF-ESTEEM SCALE (IDENTICAL)
+       ========================================================================= */
+    const asrsItems = [
+        { id: 1,  part: "A", threshold: 2, text: "1. How often do you have trouble wrapping up the final details of a project, once the challenging parts have been done?" },
+        { id: 2,  part: "A", threshold: 2, text: "2. How often do you have difficulty getting things in order when you have to do a task that requires organization?" },
+        { id: 3,  part: "A", threshold: 2, text: "3. How often do you have problems remembering appointments or obligations?" },
+        { id: 4,  part: "A", threshold: 3, text: "4. When you have a task that requires a lot of thought, how often do you avoid or delay getting started?" },
+        { id: 5,  part: "A", threshold: 3, text: "5. How often do you fidget or squirm with your hands or feet when you have to sit down for a long time?" },
+        { id: 6,  part: "A", threshold: 3, text: "6. How often do you feel overly active and compelled to do things, like you were driven by a motor?" },
+        { id: 7,  part: "B", threshold: 3, text: "7. How often do you make careless mistakes when you have to work on a boring or difficult project?" },
+        { id: 8,  part: "B", threshold: 3, text: "8. How often do you have difficulty keeping your attention when you are doing boring or repetitive work?" },
+        { id: 9,  part: "B", threshold: 2, text: "9. How often do you have difficulty concentrating on what people say to you, even when they are speaking to you directly?" },
+        { id: 10, part: "B", threshold: 3, text: "10. How often do you misplace or have difficulty finding things at home or at work?" },
+        { id: 11, part: "B", threshold: 3, text: "11. How often are you distracted by activity or noise around you?" },
+        { id: 12, part: "B", threshold: 2, text: "12. How often do you leave your seat in meetings or other situations in which you are expected to remain seated?" },
+        { id: 13, part: "B", threshold: 3, text: "13. How often do you feel restless or fidgety?" },
+        { id: 14, part: "B", threshold: 3, text: "14. How often do you have difficulty unwinding and relaxing when you have time to yourself?" },
+        { id: 15, part: "B", threshold: 3, text: "15. How often do you find yourself talking too much when you are in social situations?" },
+        { id: 16, part: "B", threshold: 2, text: "16. When you're in a conversation, how often do you find yourself finishing the sentences of the people you are talking to, before they can finish them themselves?" },
+        { id: 17, part: "B", threshold: 3, text: "17. How often do you have difficulty waiting your turn in situations when turn taking is required?" },
+        { id: 18, part: "B", threshold: 2, text: "18. How often do you interrupt others when they are busy?" }
+    ];
+
+    const rsesItems = [
+        { id: 1,  reverse: false, text: "1. On the whole, I am satisfied with myself." },
+        { id: 2,  reverse: true,  text: "2. At times I think I am no good at all." },
+        { id: 3,  reverse: false, text: "3. I feel that I have a number of good qualities." },
+        { id: 4,  reverse: false, text: "4. I am able to do things as well as most other people." },
+        { id: 5,  reverse: true,  text: "5. I feel I do not have much to be proud of." },
+        { id: 6,  reverse: true,  text: "6. I certainly feel useless at times." },
+        { id: 7,  reverse: false, text: "7. I feel that I'm a person of worth." },
+        { id: 8,  reverse: true,  text: "8. I wish I could have more respect for myself." },
+        { id: 9,  reverse: true,  text: "9. All in all, I am inclined to think that I am a failure." },
+        { id: 10, reverse: false, text: "10. I take a positive attitude toward myself." }
+    ];
+
+    /* =========================================================================
+       BALANCED BLOCK RANDOMIZATION (15 BLOCKS OF 4: 1 EASY, 1 MED, 1 HARD, 1 IMP)
+       ========================================================================= */
+    function shuffle(array) {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function buildBalancedSchedule(pool, cycleNumber = 1) {
+        const easyPool = shuffle(pool.filter(p => p.difficulty === "easy"));
+        const medPool  = shuffle(pool.filter(p => p.difficulty === "medium"));
+        const hardPool = shuffle(pool.filter(p => p.difficulty === "hard"));
+        const impPool  = shuffle(pool.filter(p => p.difficulty === "impossible"));
+
+        const numBlocks = Math.min(easyPool.length, medPool.length, hardPool.length, impPool.length);
+        const schedule = [];
+        for (let b = 0; b < numBlocks; b++) {
+            const blockItems = shuffle([easyPool[b], medPool[b], hardPool[b], impPool[b]]);
+            blockItems.forEach((item, pos) => {
+                schedule.push({
+                    ...item,
+                    block_number: ((cycleNumber - 1) * numBlocks) + b + 1,
+                    position_in_block: pos + 1,
+                    is_repeat_cycle: cycleNumber > 1 ? 1 : 0
+                });
+            });
+        }
+        return schedule;
+    }
+
+    /* =========================================================================
+       SHARED WATER-JUG SCORING EVALUATION
+       ========================================================================= */
+    function evaluateOutcome(exitReason, isSolvable) {
+        if (exitReason === "solved") {
+            return {
+                points: CONFIG.POINTS_SOLVE,
+                isCorrect: true,
+                feedbackText: "Solved! (+10 pts)",
+                feedbackClass: "feedback-success"
+            };
+        }
+        if (exitReason === "impossible") {
+            if (!isSolvable) {
+                return {
+                    points: CONFIG.POINTS_IMPOSSIBLE_CORRECT,
+                    isCorrect: true,
+                    feedbackText: "Correct! It was impossible to solve. (+10 pts)",
+                    feedbackClass: "feedback-success"
+                };
+            }
+            return {
+                points: CONFIG.POINTS_IMPOSSIBLE_WRONG,
+                isCorrect: false,
+                feedbackText: "Incorrect! It was solvable. (-5 pts)",
+                feedbackClass: "feedback-error"
+            };
+        }
+        if (exitReason === "skip") {
+            if (!isSolvable) {
+                return {
+                    points: CONFIG.POINTS_SKIP_IMPOSSIBLE,
+                    isCorrect: false,
+                    feedbackText: "Missed! It was impossible to solve. (-5 pts)",
+                    feedbackClass: "feedback-error"
+                };
+            }
+            return {
+                points: CONFIG.POINTS_SKIP_SOLVABLE,
+                isCorrect: true,
+                feedbackText: "Skipped. Time saved. (0 pts)",
+                feedbackClass: "feedback-info"
+            };
+        }
+        return { points: 0, isCorrect: false, feedbackText: "", feedbackClass: "" };
+    }
+
+    /* =========================================================================
+       URL PARAMETER CAPTURE (SONA / PROLIFIC / LOCAL)
+       ========================================================================= */
+    const urlParams = new URLSearchParams(window.location.search);
+    const sonaCode = urlParams.get("survey_code") || urlParams.get("id") || urlParams.get("sona_id") || urlParams.get("SURVEY_CODE") || "";
+    const participantId = sonaCode || urlParams.get("PROLIFIC_PID") || urlParams.get("participant_id") || ("LOCAL_" + Math.random().toString(36).substring(2, 10).toUpperCase());
+    const studyId = urlParams.get("STUDY_ID") || (sonaCode ? "SONA" : "LOCAL_STUDY");
+    const sessionId = urlParams.get("SESSION_ID") || ("S_" + Date.now());
+
+    function getSonaRedirectUrl() {
+        if (!CONFIG.SONA_COMPLETION_URL_BASE || !sonaCode) return "";
+        const base = CONFIG.SONA_COMPLETION_URL_BASE.trim();
+        if (base.includes("%SURVEY_CODE%")) {
+            return base.replace("%SURVEY_CODE%", encodeURIComponent(sonaCode));
+        }
+        if (base.includes("XXXX")) {
+            return base.replace("XXXX", encodeURIComponent(sonaCode));
+        }
+        return base + encodeURIComponent(sonaCode);
+    }
+
+    /* =========================================================================
+       QUESTIONNAIRE RENDERING, VALIDATION & SUBMISSION
+       ========================================================================= */
+    function renderQuestionnaires() {
+        const asrsTbody = document.getElementById("asrs-tbody");
+        asrsTbody.innerHTML = "";
+        asrsItems.forEach(item => {
+            const tr = document.createElement("tr");
+            let html = `<td class="question-col">${item.text}</td>`;
+            for (let val = 0; val <= 4; val++) {
+                html += `<td><input type="radio" name="asrs_${item.id}" value="${val}"></td>`;
+            }
+            tr.innerHTML = html;
+            asrsTbody.appendChild(tr);
+        });
+
+        const rsesTbody = document.getElementById("rses-tbody");
+        rsesTbody.innerHTML = "";
+        rsesItems.forEach(item => {
+            const tr = document.createElement("tr");
+            let html = `<td class="question-col">${item.text}</td>`;
+            for (let val = 0; val <= 3; val++) {
+                html += `<td><input type="radio" name="rses_${item.id}" value="${val}"></td>`;
+            }
+            tr.innerHTML = html;
+            rsesTbody.appendChild(tr);
+        });
+    }
+
+    function toggleConditionDetails() {
+        const sel = document.querySelector('input[name="other_condition_has"]:checked');
+        const detailsRow = document.getElementById("condition-details-row");
+        if (sel && sel.value === "yes") {
+            detailsRow.classList.remove("hidden");
+        } else {
+            detailsRow.classList.add("hidden");
+        }
+    }
+
+    async function submitQuestionnaire() {
+        const age = document.getElementById("demo-age").value.trim();
+        const gender = document.getElementById("demo-gender").value;
+        const education = document.getElementById("demo-education").value;
+        const english = document.getElementById("demo-english").value;
+        const strategyGiveup = document.getElementById("demo-strategy-giveup").value.trim();
+        const strategyImpossible = document.getElementById("demo-strategy-impossible").value.trim();
+        const conditionSel = document.querySelector('input[name="other_condition_has"]:checked');
+        const conditionDetails = document.getElementById("demo-condition-details").value.trim();
+        const errEl = document.getElementById("questionnaire-error");
+
+        errEl.innerText = "";
+
+        if (!age || parseInt(age, 10) < 18 || parseInt(age, 10) > 100) {
+            errEl.innerText = "Please enter a valid age (18 to 100) in Part 1.";
+            return;
+        }
+        if (!gender || !education || !english) {
+            errEl.innerText = "Please complete Questions 1 to 4 in Part 1.";
+            return;
+        }
+        if (!strategyGiveup) {
+            errEl.innerText = "Please answer Question 5 (skip/give-up strategy) in Part 1.";
+            return;
+        }
+        if (!strategyImpossible) {
+            errEl.innerText = "Please answer Question 6 (strategy for impossible puzzles) in Part 1.";
+            return;
+        }
+        if (!conditionSel) {
+            errEl.innerText = "Please answer Question 7 in Part 1.";
+            return;
+        }
+
+        const asrsResponses = {};
+        let partAScore = 0;
+        let partBScore = 0;
+        let partAPositiveCount = 0;
+
+        for (const item of asrsItems) {
+            const selected = document.querySelector(`input[name="asrs_${item.id}"]:checked`);
+            if (!selected) {
+                errEl.innerText = `Please answer Question ${item.id} in Part 2 (ASRS) before submitting.`;
+                return;
+            }
+            const score = parseInt(selected.value, 10);
+            asrsResponses[`asrs_${item.id}`] = score;
+            if (item.part === "A") {
+                partAScore += score;
+                if (score >= item.threshold) partAPositiveCount++;
+            } else {
+                partBScore += score;
+            }
+        }
+
+        const rsesResponses = {};
+        let rsesTotalScore = 0;
+        for (const item of rsesItems) {
+            const selected = document.querySelector(`input[name="rses_${item.id}"]:checked`);
+            if (!selected) {
+                errEl.innerText = `Please answer Statement ${item.id} in Part 3 before submitting.`;
+                return;
+            }
+            const rawVal = parseInt(selected.value, 10);
+            rsesResponses[`rses_${item.id}`] = rawVal;
+            rsesTotalScore += item.reverse ? (3 - rawVal) : rawVal;
+        }
+
+        const submitBtn = document.getElementById("btn-submit-survey");
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Saving data...";
+
+        const totalASRSScore = partAScore + partBScore;
+        const asrsBinaryScreen = partAPositiveCount >= 4 ? 1 : 0;
+
+        // Ensure at least one row exists even if zero trials were logged
+        if (experimentLog.length === 0) {
+            experimentLog.push({
+                participant_id: participantId,
+                sona_survey_code: sonaCode,
+                study_id: studyId,
+                session_id: sessionId,
+                task_name: CONFIG.TASK_NAME,
+                trial_index: 0,
+                is_practice: 0,
+                exit_reason: "NO_TRIALS_RECORDED",
+                cumulative_score: currentScore,
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        experimentLog = experimentLog.map(row => ({
+            ...row,
+            sona_survey_code: sonaCode,
+            age: age,
+            gender: gender,
+            education: education,
+            english_proficiency: english,
+            strategy_giveup: strategyGiveup,
+            strategy_impossible: strategyImpossible,
+            other_condition_has: conditionSel.value,
+            other_condition_details: conditionSel.value === "yes" ? conditionDetails : "",
+            asrs_part_a_score: partAScore,
+            asrs_part_b_score: partBScore,
+            asrs_total_score: totalASRSScore,
+            asrs_part_a_positive_count: partAPositiveCount,
+            asrs_screen_positive: asrsBinaryScreen,
+            ...asrsResponses,
+            rses_total_score: rsesTotalScore,
+            ...rsesResponses
+        }));
+
+        await finishExperiment();
+    }
+
+    /* =========================================================================
+       CSV CONVERSION, DATAPIPE UPLOAD & SONA CREDIT REDIRECT
+       ========================================================================= */
+    function convertToCSV(objArray) {
+        if (!objArray || objArray.length === 0) return "";
+        const headers = Object.keys(objArray[0]);
+        const csvRows = [headers.join(",")];
+        for (const row of objArray) {
+            const values = headers.map(header => {
+                const val = row[header] === null || row[header] === undefined ? "" : String(row[header]);
+                return `"${val.replace(/"/g, '""')}"`;
+            });
+            csvRows.push(values.join(","));
+        }
+        return csvRows.join("\n");
+    }
+
+    async function sendDataToDataPipe(csvString) {
+        const statusEl = document.getElementById("upload-status");
+        const expId = (CONFIG.DATAPIPE_EXPERIMENT_ID || "").trim();
+        if (!expId || expId === "INSERT_DATAPIPE_EXPERIMENT_ID_HERE") {
+            statusEl.innerText = "Local test mode: DataPipe Experiment ID not configured yet. You can download the CSV below.";
+            statusEl.className = "feedback-banner feedback-info";
+            return false;
+        }
+
+        statusEl.innerText = "Uploading your anonymized data to server...";
+        statusEl.className = "feedback-banner feedback-info";
+
+        try {
+            const response = await fetch("https://pipe.jspsych.org/api/data/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "*/*" },
+                body: JSON.stringify({
+                    experimentID: expId,
+                    filename: `${CONFIG.TASK_NAME}_${participantId}_${Date.now()}.csv`,
+                    data: csvString
+                })
+            });
+            if (response.ok) {
+                statusEl.innerText = "Your data has been saved securely!";
+                statusEl.className = "feedback-banner feedback-success";
+                return true;
+            } else {
+                statusEl.innerText = "Server upload warning. Please download a backup CSV below or contact the researcher.";
+                statusEl.className = "feedback-banner feedback-error";
+                return false;
+            }
+        } catch (err) {
+            statusEl.innerText = "Network error during upload. Please download a backup CSV below or contact the researcher.";
+            statusEl.className = "feedback-banner feedback-error";
+            return false;
+        }
+    }
+
+    async function finishExperiment() {
+        document.getElementById("questionnaire-screen").classList.add("hidden");
+        document.getElementById("finish-screen").classList.remove("hidden");
+        window.scrollTo(0, 0);
+
+        document.getElementById("final-score-val").innerText = currentScore;
+        document.getElementById("final-solved").innerText = totalSolved;
+        document.getElementById("final-impossible").innerText = totalMarkedImpossible;
+        document.getElementById("final-skipped").innerText = totalSkipped;
+
+        const csvData = convertToCSV(experimentLog);
+        const uploadedOk = await sendDataToDataPipe(csvData);
+
+        const sonaUrl = getSonaRedirectUrl();
+        const isLocalTest = !sonaCode || !CONFIG.DATAPIPE_EXPERIMENT_ID || CONFIG.DATAPIPE_EXPERIMENT_ID === "INSERT_DATAPIPE_EXPERIMENT_ID_HERE";
+
+        if (isLocalTest || !uploadedOk) {
+            document.getElementById("local-backup-controls").classList.remove("hidden");
+            document.getElementById("data-output").classList.remove("hidden");
+            document.getElementById("data-output").innerText = csvData;
+        }
+
+        if (sonaUrl) {
+            const box = document.getElementById("sona-redirect-box");
+            const link = document.getElementById("sona-manual-link");
+            link.href = sonaUrl;
+            box.classList.remove("hidden");
+            setTimeout(() => {
+                window.location.href = sonaUrl;
+            }, CONFIG.SONA_REDIRECT_DELAY_MS);
+        }
+    }
+
+    function downloadCSV() {
+        const csv = convertToCSV(experimentLog);
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `${CONFIG.TASK_NAME}_${participantId}.csv`;
+        link.click();
+    }
+
+    function downloadJSON() {
+        const json = JSON.stringify(experimentLog, null, 2);
+        const blob = new Blob([json], { type: "application/json" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `${CONFIG.TASK_NAME}_${participantId}.json`;
+        link.click();
+    }
+
+
+    /* =========================================================================
+       WATER JUG STATE & INTERACTION LOGIC
+       ========================================================================= */
+    let scheduledPuzzles = [];
+    let repeatCycleCount = 1;
+    let experimentLog = [];
+    let isPracticeMode = true;
+    let practiceLeavePrompted = false;
+    let currentTrialIdx = 0;
+    let currentPuzzle = null;
+
+    let capA = 5, capB = 3, curA = 0, curB = 0;
+    let selectedJug = "A";
+    let trialStartTime = 0;
+    let firstMoveLatencyMs = null;
+    let trialClicks = 0;
+    let trialMoves = 0;
+    let actionHistory = [];
+    let isTransitioning = false;
+    let isTraveling = false;
+
+    let currentScore = 0;
+    let totalSolved = 0;
+    let totalMarkedImpossible = 0;
+    let totalSkipped = 0;
+    let timeLeft = CONFIG.SESSION_TIME_SEC;
+    let timerInterval = null;
+    let travelInterval = null;
+
+    function validateConsent() {
+        const c1 = document.getElementById("consent-check-1").checked;
+        const c2 = document.getElementById("consent-check-2").checked;
+        document.getElementById("btn-consent").disabled = !(c1 && c2);
+    }
+
+    function proceedToInstructions() {
+        AudioEngine.init();
+        if (CONFIG.ENABLE_FULLSCREEN && document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {});
+        }
+        document.getElementById("consent-screen").classList.add("hidden");
+        document.getElementById("instructions-screen").classList.remove("hidden");
+        renderQuestionnaires();
+        window.scrollTo(0, 0);
+    }
+
+    function startPractice() {
+        isPracticeMode = true;
+        practiceLeavePrompted = false;
+        AudioEngine.start();
+        document.getElementById("instructions-screen").classList.add("hidden");
+        document.getElementById("game-screen").classList.remove("hidden");
+        document.getElementById("practice-indicator").classList.remove("hidden");
+        document.getElementById("trial-badge").innerText = "Practice";
+        document.getElementById("timer-display").innerText = "Practice Mode";
+        document.getElementById("current-score").innerText = "0";
+        loadPuzzle(practicePuzzle);
+        window.scrollTo(0, 0);
+    }
+
+    function startMainExperiment() {
+        isPracticeMode = false;
+        currentScore = 0;
+        totalSolved = 0;
+        totalMarkedImpossible = 0;
+        totalSkipped = 0;
+        currentTrialIdx = 0;
+        repeatCycleCount = 1;
+        timeLeft = CONFIG.SESSION_TIME_SEC;
+        scheduledPuzzles = buildBalancedSchedule(allPuzzles, repeatCycleCount);
+
+        document.getElementById("post-practice-screen").classList.add("hidden");
+        document.getElementById("practice-indicator").classList.add("hidden");
+        document.getElementById("game-screen").classList.remove("hidden");
+
+        AudioEngine.start();
+        updateTimerUI();
+        startSessionTimer();
+        loadPuzzle(scheduledPuzzles[currentTrialIdx]);
+        window.scrollTo(0, 0);
+    }
+
+    function startSessionTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            updateTimerUI();
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                handleTimeExpired();
+            }
+        }, 1000);
+    }
+
+    function updateTimerUI() {
+        const mins = Math.floor(Math.max(0, timeLeft) / 60);
+        const secs = Math.max(0, timeLeft) % 60;
+        const display = document.getElementById("timer-display");
+        display.innerText = `Time: ${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+        if (timeLeft <= 60) {
+            display.classList.add("timer-warning");
+        } else {
+            display.classList.remove("timer-warning");
+        }
+    }
+
+    function runTravelDelay(outcome, callback) {
+        const delayMs = CONFIG.TRAVEL_DELAY_SEC * 1000;
+        isTraveling = true;
+        document.getElementById("game-screen").classList.add("hidden");
+        const travelScreen = document.getElementById("travel-screen");
+        const bar = document.getElementById("travel-progress-bar");
+        const countdownEl = document.getElementById("travel-countdown");
+        const fbEl = document.getElementById("travel-feedback-msg");
+
+        fbEl.innerText = outcome.feedbackText;
+        fbEl.className = "travel-feedback " + outcome.feedbackClass;
+        travelScreen.classList.remove("hidden");
+        bar.style.width = "0%";
+
+        const startTravel = performance.now();
+        if (travelInterval) clearInterval(travelInterval);
+        travelInterval = setInterval(() => {
+            if (timeLeft <= 0 && !isPracticeMode) {
+                clearInterval(travelInterval);
+                isTraveling = false;
+                travelScreen.classList.add("hidden");
+                return;
+            }
+            const elapsed = performance.now() - startTravel;
+            const pct = Math.min(100, (elapsed / delayMs) * 100);
+            bar.style.width = pct + "%";
+            const rem = Math.max(0, (delayMs - elapsed) / 1000);
+            countdownEl.innerText = rem.toFixed(1);
+
+            if (elapsed >= delayMs) {
+                clearInterval(travelInterval);
+                isTraveling = false;
+                travelScreen.classList.add("hidden");
+                document.getElementById("game-screen").classList.remove("hidden");
+                callback();
+            }
+        }, 50);
+    }
+
+    function loadPuzzle(puzzle) {
+        currentPuzzle = puzzle;
+        isTransitioning = false;
+        setButtonsDisabled(false);
+
+        const caps = [...puzzle.caps];
+        if (!isPracticeMode && Math.random() > 0.5) {
+            caps.reverse();
+        }
+        capA = caps[0];
+        capB = caps[1];
+        curA = 0;
+        curB = 0;
+        selectedJug = "A";
+
+        trialClicks = 0;
+        trialMoves = 0;
+        actionHistory = [];
+        firstMoveLatencyMs = null;
+
+        if (!isPracticeMode) {
+            document.getElementById("trial-badge").innerText = `Trial ${currentTrialIdx + 1}`;
+        }
+        document.getElementById("current-score").innerText = currentScore;
+        document.getElementById("target-val").innerText = puzzle.target;
+        document.getElementById("maxA").innerText = capA;
+        document.getElementById("maxB").innerText = capB;
+        setFeedback("", "");
+
+        const maxCap = Math.max(capA, capB);
+        const maxHeightPx = window.innerWidth <= 640 ? 155 : 190;
+        document.getElementById("jugA").style.height = Math.max(60, Math.round((capA / maxCap) * maxHeightPx)) + "px";
+        document.getElementById("jugB").style.height = Math.max(60, Math.round((capB / maxCap) * maxHeightPx)) + "px";
+
+        updateSelectionUI();
+        updateWaterUI();
+        trialStartTime = performance.now();
+    }
+
+    function recordFirstMove() {
+        if (firstMoveLatencyMs === null) {
+            firstMoveLatencyMs = Math.round(performance.now() - trialStartTime);
+        }
+    }
+
+    function selectJug(id) {
+        if (isTransitioning) return;
+        recordFirstMove();
+        trialClicks++;
+        selectedJug = id;
+        AudioEngine.click();
+        updateSelectionUI();
+    }
+
+    function updateSelectionUI() {
+        document.getElementById("jugA").classList.toggle("selected", selectedJug === "A");
+        document.getElementById("jugB").classList.toggle("selected", selectedJug === "B");
+        const labelA = document.getElementById("labelA");
+        const labelB = document.getElementById("labelB");
+        labelA.innerText = selectedJug === "A" ? "Jug A (Selected)" : "Jug A";
+        labelB.innerText = selectedJug === "B" ? "Jug B (Selected)" : "Jug B";
+        labelA.classList.toggle("selected-label", selectedJug === "A");
+        labelB.classList.toggle("selected-label", selectedJug === "B");
+    }
+
+    function fillJug() {
+        if (isTransitioning) return;
+        recordFirstMove();
+        trialClicks++;
+        trialMoves++;
+        if (selectedJug === "A") curA = capA;
+        else curB = capB;
+        actionHistory.push(`FILL_${selectedJug}(${curA},${curB})`);
+        AudioEngine.click();
+        updateWaterUI();
+        checkSolved();
+    }
+
+    function emptyJug() {
+        if (isTransitioning) return;
+        recordFirstMove();
+        trialClicks++;
+        trialMoves++;
+        if (selectedJug === "A") curA = 0;
+        else curB = 0;
+        actionHistory.push(`EMPTY_${selectedJug}(${curA},${curB})`);
+        AudioEngine.undo();
+        updateWaterUI();
+        checkSolved();
+    }
+
+    function transfer() {
+        if (isTransitioning) return;
+        recordFirstMove();
+        trialClicks++;
+        trialMoves++;
+        if (selectedJug === "A") {
+            const move = Math.min(curA, capB - curB);
+            curA -= move;
+            curB += move;
+            actionHistory.push(`POUR_AB(${curA},${curB})`);
+        } else {
+            const move = Math.min(curB, capA - curA);
+            curB -= move;
+            curA += move;
+            actionHistory.push(`POUR_BA(${curA},${curB})`);
+        }
+        AudioEngine.click();
+        updateWaterUI();
+        checkSolved();
+    }
+
+    function updateWaterUI() {
+        document.getElementById("waterA").style.height = ((curA / capA) * 100) + "%";
+        document.getElementById("waterB").style.height = ((curB / capB) * 100) + "%";
+        document.getElementById("valA").innerText = curA;
+        document.getElementById("valB").innerText = curB;
+    }
+
+    function setFeedback(msg, type) {
+        const el = document.getElementById("feedback-msg");
+        el.innerText = msg;
+        el.className = "feedback-banner";
+        if (type) el.classList.add("feedback-" + type);
+    }
+
+    function setButtonsDisabled(disabled) {
+        document.getElementById("btn-fill").disabled = disabled;
+        document.getElementById("btn-pour").disabled = disabled;
+        document.getElementById("btn-empty").disabled = disabled;
+        document.getElementById("btn-impossible").disabled = disabled;
+        document.getElementById("btn-skip").disabled = disabled;
+    }
+
+    function checkSolved() {
+        if (isTransitioning) return;
+        if (curA === currentPuzzle.target || curB === currentPuzzle.target) {
+            isTransitioning = true;
+            setButtonsDisabled(true);
+            AudioEngine.win();
+
+            const outcome = evaluateOutcome("solved", true);
+            const scoreDelta = isPracticeMode ? 0 : outcome.points;
+            if (!isPracticeMode) {
+                currentScore += scoreDelta;
+                totalSolved++;
+                document.getElementById("current-score").innerText = currentScore;
+            }
+
+            setFeedback(isPracticeMode ? "Goal Reached! Practice solved." : outcome.feedbackText, "success");
+            logTrial("solved", true, scoreDelta);
+
+            setTimeout(() => {
+                advanceAfterTrial(outcome);
+            }, 700);
+        }
+    }
+
+    function leaveTrial(reason) {
+        if (isTransitioning) return;
+
+        if (isPracticeMode && !practiceLeavePrompted) {
+            practiceLeavePrompted = true;
+            setFeedback("Practice tip: Try measuring 4L first, or click again to move on to the real session.", "info");
+            return;
+        }
+
+        trialClicks++;
+        isTransitioning = true;
+        setButtonsDisabled(true);
+
+        const outcome = evaluateOutcome(reason, currentPuzzle.solvable);
+        const scoreDelta = isPracticeMode ? 0 : outcome.points;
+
+        if (outcome.points > 0) AudioEngine.win();
+        else if (outcome.points < 0) AudioEngine.error();
+        else AudioEngine.skip();
+
+        if (!isPracticeMode) {
+            currentScore += scoreDelta;
+            if (reason === "impossible") totalMarkedImpossible++;
+            if (reason === "skip") totalSkipped++;
+            document.getElementById("current-score").innerText = currentScore;
+        }
+
+        logTrial(reason, outcome.isCorrect, scoreDelta);
+        advanceAfterTrial(outcome);
+    }
+
+    function handleTimeExpired() {
+        if (travelInterval) clearInterval(travelInterval);
+        if (!isPracticeMode && !isTransitioning && !isTraveling && currentPuzzle) {
+            logTrial("time_expired", false, 0);
+        }
+        isTransitioning = true;
+        setButtonsDisabled(true);
+        proceedToQuestionnaire();
+    }
+
+    function advanceAfterTrial(outcome) {
+        if (isPracticeMode) {
+            document.getElementById("game-screen").classList.add("hidden");
+            document.getElementById("post-practice-screen").classList.remove("hidden");
+            window.scrollTo(0, 0);
+            return;
+        }
+
+        currentTrialIdx++;
+        if (currentTrialIdx >= scheduledPuzzles.length) {
+            repeatCycleCount++;
+            scheduledPuzzles = scheduledPuzzles.concat(buildBalancedSchedule(allPuzzles, repeatCycleCount));
+        }
+
+        if (timeLeft > 0) {
+            runTravelDelay(outcome, () => {
+                if (timeLeft > 0) {
+                    loadPuzzle(scheduledPuzzles[currentTrialIdx]);
+                }
+            });
+        } else {
+            proceedToQuestionnaire();
+        }
+    }
+
+    function logTrial(exitReason, isCorrect, scoreChange) {
+        const rtMs = Math.round(performance.now() - trialStartTime);
+        const isLeaving = (exitReason === "impossible" || exitReason === "skip");
+        experimentLog.push({
+            participant_id: participantId,
+            sona_survey_code: sonaCode,
+            study_id: studyId,
+            session_id: sessionId,
+            task_name: CONFIG.TASK_NAME,
+            trial_index: isPracticeMode ? 0 : (currentTrialIdx + 1),
+            block_number: currentPuzzle.block_number,
+            position_in_block: currentPuzzle.position_in_block,
+            is_repeat_cycle: currentPuzzle.is_repeat_cycle,
+            is_practice: isPracticeMode ? 1 : 0,
+            puzzle_id: currentPuzzle.id,
+            difficulty: currentPuzzle.difficulty,
+            solvable: currentPuzzle.solvable ? 1 : 0,
+            jug_a_cap: capA,
+            jug_b_cap: capB,
+            target_volume: currentPuzzle.target,
+            optimal_moves: currentPuzzle.optimalMoves,
+            final_jug_a: curA,
+            final_jug_b: curB,
+            exit_reason: exitReason,
+            is_correct: isCorrect ? 1 : 0,
+            rt_ms: rtMs,
+            gut_ms: isLeaving ? rtMs : "",
+            first_move_latency_ms: firstMoveLatencyMs !== null ? firstMoveLatencyMs : "",
+            total_clicks: trialClicks,
+            moves: trialMoves,
+            travel_delay_ms: isPracticeMode ? 0 : (CONFIG.TRAVEL_DELAY_SEC * 1000),
+            score_change: scoreChange,
+            cumulative_score: currentScore,
+            session_time_remaining_sec: timeLeft,
+            action_history: actionHistory.join("->"),
+            timestamp: new Date().toISOString()
+        });
+    }
+
+    function proceedToQuestionnaire() {
+        if (timerInterval) clearInterval(timerInterval);
+        if (travelInterval) clearInterval(travelInterval);
+        document.getElementById("travel-screen").classList.add("hidden");
+        document.getElementById("game-screen").classList.add("hidden");
+        document.getElementById("questionnaire-screen").classList.remove("hidden");
+        window.scrollTo(0, 0);
+    }
+</script>
+
+</body>
+</html>
