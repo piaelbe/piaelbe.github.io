@@ -659,7 +659,7 @@
     <!-- ==================== STAGE 5: UNIFIED POST-TASK QUESTIONNAIRE ==================== -->
     <div id="questionnaire-screen" class="card hidden">
         <h2>Post-Task Questionnaire</h2>
-        <p>The 12-minute foraging session is complete! Before finishing and receiving your 0.5 VPH SONA credit, please complete the brief questions below.</p>
+        <p>The 12-minute foraging session is complete! Before finishing (and receiving your 0.5 VPH SONA credit, if participating via SONA), please complete the brief questions below.</p>
 
         <div class="form-section">
             <h3>Part 1: Demographic Information &amp; Task Strategy</h3>
@@ -1843,7 +1843,8 @@
         const csvRows = [headers.join(",")];
         for (const row of objArray) {
             const values = headers.map(header => {
-                const val = row[header] === null || row[header] === undefined ? "" : String(row[header]);
+                const rawVal = row[header] === null || row[header] === undefined ? "" : String(row[header]);
+                const val = rawVal.replace(/[\r\n]+/g, " ").trim();
                 return `"${val.replace(/"/g, '""')}"`;
             });
             csvRows.push(values.join(","));
@@ -1903,10 +1904,13 @@
         const uploadedOk = await sendDataToDataPipe(csvData);
 
         const sonaUrl = getSonaRedirectUrl();
-        const isLocalTest = !sonaCode || !CONFIG.DATAPIPE_EXPERIMENT_ID || CONFIG.DATAPIPE_EXPERIMENT_ID === "INSERT_DATAPIPE_EXPERIMENT_ID_HERE";
+        const expId = (CONFIG.DATAPIPE_EXPERIMENT_ID || "").trim();
+        const isUnconfigured = !expId || expId === "INSERT_DATAPIPE_EXPERIMENT_ID_HERE";
 
-        if (isLocalTest || !uploadedOk) {
+        if (isUnconfigured || !uploadedOk) {
             document.getElementById("local-backup-controls").classList.remove("hidden");
+        }
+        if (isUnconfigured) {
             document.getElementById("data-output").classList.remove("hidden");
             document.getElementById("data-output").innerText = csvData;
         }
@@ -2086,45 +2090,140 @@
         }, 50);
     }
 
+/* =========================================================================
+       INCIDENTAL CATEGORY-WORD FILTER (PREVENTS SECONDARY VALID ANSWERS)
+       ========================================================================= */
+    const CATEGORY_WORD_BANK = {"ANIMALS":["ANT","APE","ASS","BAT","BEAR","BEE","BIRD","BOAR","BUCK","BUG","BULL","CALF","CAT","CLAM","COLT","COON","COW","CRAB","CROW","CUB","DEER","DOG","DOVE","DUCK","ELK","EMU","EWE","FAWN","FISH","FLEA","FLY","FOAL","FOX","FROG","GNU","GOAT","HARE","HAWK","HEN","HOG","JAY","KID","KOI","LION","LYNX","MINK","MOLE","MOTH","MULE","NEWT","ORCA","OWL","OXEN","PIG","PONY","PUG","PUMA","PUP","RAM","RAT","ROE","SEAL","SLUG","SOW","SWAN","TOAD","VOLE","WASP","WOLF","WORM","YAK"],"APPLIANCES":["DRYER","FAN","GRILL","IRON","MIXER","OVEN","STOVE","TOASTER"],"ASTRONOMY":["COMET","DUST","EARTH","HALO","LIGHT","LUNAR","MARS","MOON","NOVA","ORB","ORBIT","PHASE","PLUTO","RAY","RING","SKY","SOLAR","SPACE","STAR","SUN","VENUS","VOID"],"BAKERY":["BAGEL","BREAD","BUN","CAKE","CRUST","DONUT","DOUGH","FLOUR","FUDGE","LOAF","PIE","PUFF","ROLL","RUSK","SCONE","SLICE","TART","TORTE","YEAST"],"BIRDS":["CROW","DOVE","DUCK","EMU","GULL","HAWK","HEN","IBIS","JAY","KITE","KIWI","LARK","LOON","MYNA","OWL","RHEA","SWAN","TERN","WREN"],"BODY":["ARM","BACK","BONE","BROW","CALF","CHIN","EAR","EYE","FACE","FIST","FOOT","GUM","GUT","HAIR","HAND","HEAD","HEEL","HIP","JAW","KNEE","LAP","LEG","LIP","LOBE","LUNG","NAIL","NECK","NOSE","PALM","RIB","SHIN","SKIN","SOLE","TOE","VEIN"],"BUILDINGS":["BANK","BAR","BARN","CAFE","CLUB","DEN","DOME","FORT","GYM","HALL","HOME","HUT","INN","JAIL","LAB","MALL","MILL","POST","PUB","SHED","SHOP","SILO","SPA","TENT","ZOO"],"CAMPING":["AXE","BAG","BED","BUG","CAMP","CAN","COAL","COT","CUP","FAN","FIR","FIRE","FUEL","GEAR","HIKE","HUT","KNOT","LAKE","LAMP","LOG","LOGS","MAP","MAT","MUG","NET","OAR","PACK","PAD","PAN","PEG","PIN","PINE","PIT","POT","ROPE","SACK","SAW","SITE","TARP","TENT","WOOD"],"CLOTHING":["BELT","BOOT","BRA","CAP","CAPE","COAT","CUFF","FUR","GOWN","HAT","HEM","HOOD","JEAN","KILT","KNIT","POLO","ROBE","SARI","SHOE","SILK","SLIP","SOCK","SUIT","TANK","TEE","TIE","TOGA","TOP","VEST","WRAP"],"COLORS":["AQUA","ASH","BLUE","BUFF","CYAN","ECRU","FAWN","GOLD","GRAY","GREY","JADE","JET","LIME","MINT","NAVY","ONYX","PINK","PLUM","PUCE","RED","ROSE","RUBY","RUST","SAGE","SAND","TAN","TEAL","WINE"],"COMPUTERS":["APP","BIT","BUG","BUS","BYTE","CHIP","CODE","CORD","CORE","CPU","DATA","DESK","DISK","FAN","FILE","FONT","GPU","HARD","HTML","HTTP","HUB","ICON","JAVA","KEY","LAN","LED","LINK","LOG","LOOP","MAC","MENU","NET","NODE","PAGE","PIN","PING","PLUG","PORT","RAM","ROM","ROOT","SAVE","SCAN","SITE","SOFT","SSD","TAB","TAG","TASK","TEXT","USB","USER","WEB","WIFI","WIRE"],"COOKING":["BAKE","BEAT","BOIL","BREW","CHAR","CHOP","COOK","CUBE","DICE","DISH","DRIP","FOLD","FORK","HEAT","MASH","MELT","MIX","OIL","OVEN","PAN","PEEL","POT","POUR","RAW","RUB","SALT","SEAR","SIFT","SKIM","SOAK","SOUP","STEW","STIR","WHIP","WOK","ZEST"],"CURRENCIES":["BAHT","BIT","CENT","DIME","DOLLAR","DRAM","EURO","KINA","KUNA","LARI","LEVA","LIRA","MARK","PESO","RAND","REAL","RIAL","SEN","SOUM","TALA","WON","YEN","YUAN"],"DESSERTS":["BAR","CAKE","CANDY","CONE","CREAM","CREPE","DONUT","FLAN","FUDGE","GLAZE","ICE","ICING","JAM","JELLY","MINT","MOCHI","PIE","POP","PUFF","ROLL","SCONE","SHAKE","SUGAR","SWEET","TART","TORTE","WAFER"],"DRINKS":["ALE","BEER","BREW","CHAI","COLA","FIZZ","GIN","GROG","ICE","JAVA","MALT","MEAD","MILK","MIST","POP","PORT","RUM","RYE","SAKE","SODA","SOUR","TEA","WINE"],"DRINKWARE":["BOWL","CAN","CUP","EWER","FLASK","FLUTE","GLASS","GOURD","JUG","MUG","MUGS","PINT","POT","SHOT","STEIN","STEM","STRAW","TANK","TIN","VASE"],"ELEMENTS":["AIR","ARGON","BORON","CARBON","GAS","GOLD","ION","IRON","LEAD","NEON","ORE","RADON","TIN","XENON","ZINC"],"EXERCISES":["BARRE","BOX","CLIMB","CYCLE","DANCE","DIP","DRILL","GYM","HOP","JOG","LUNGE","PILATES","PLANK","PRESS","RAISE","REP","ROW","RUN","SET","SKATE","SKIP","SQUAT","SWEAT","SWIM","TRAIN","TWIST","WALK","YOGA"],"FABRICS":["CHINO","CLOTH","COTTON","CREPE","DENIM","FELT","FLAX","FUR","GAUZE","HEMP","JUTE","KNIT","LACE","LINEN","MESH","NET","NYLON","PLAID","PLUSH","RAYON","SATIN","SERGE","SILK","SUEDE","TERRY","TULLE","TWEED","TWILL","VOILE","WOOL"],"FLOWERS":["ASTER","BUD","CALLA","DAISY","FLORA","HEATH","IRIS","LILAC","LILY","LOTUS","MINT","MOSS","PANSY","PEA","PEONY","PETAL","PHLOX","POPPY","ROSE","SAGE","TULIP","VIOLA"],"FOOTWEAR":["BOOT","BOOTS","CLOG","CROCS","FLAT","HEEL","HEELS","LACES","MULE","MULES","PUMP","PUMPS","SANDAL","SHOE","SHOES","SLIDE","SOCK","SOCKS","SOLE","WEDGE"],"FRUITS":["APPLE","BERRY","DATE","FIG","GUAVA","KIWI","LEMON","LIME","MANGO","MELON","NUT","OLIVE","PEACH","PEAR","PLUM","PRUNE","YUZU"],"FURNITURE":["BED","BENCH","BUNK","CHAIR","CHEST","COT","COUCH","DESK","DIVAN","FUTON","HUTCH","LAMP","LOFT","MAT","PEW","RACK","RUG","SEAT","SHELF","SOFA","STAND","STOOL","TABLE","TRUNK","VALET"],"GARDENING":["AXE","BARK","BEAN","BED","BUD","BUG","BULB","BUSH","CLAY","CROP","DIG","DIRT","FERN","FORK","GROW","HERB","HOE","HOSE","LAWN","LEAF","LIME","LOAM","LOG","MOSS","MOW","MUD","PEA","PEAT","PEST","PLOT","POD","POT","RAKE","ROOT","ROSE","ROW","SAW","SEED","SHED","SOD","SOIL","SOW","STEM","TREE","TRIM","TURF","VINE","WEED"],"GEMS":["AGATE","AMBER","BERYL","CORAL","GEM","GOLD","IVORY","JADE","JEWEL","ONYX","OPAL","ORE","PEARL","RUBY","STONE","TOPAZ"],"GEOGRAPHY":["AREA","BANK","BAY","BOG","CAP","CAVE","CAY","COVE","DALE","DUNE","FEN","FORD","GAP","GLEN","GULF","HILL","ICE","ISLE","LAKE","LAND","LAVA","LOCH","MAP","MESA","MOOR","MUD","PEAK","POLE","POND","REEF","RIFT","ROCK","SAND","SEA","TIDE","TOR","VALE","ZONE"],"HOLIDAYS":["APRIL","DAY","EASTER","EVE","FEAST","MARCH","NOEL","PARTY","PROM","PURIM","SEDER","TRUCE","XMAS","YULE"],"HOSPITAL":["AID","BED","CARE","CAST","CURE","DOC","DOSE","DRUG","FLU","GERM","HEAL","HELP","LAB","MED","MRI","PAIN","PILL","ROOM","SCAN","SICK","SWAB","TEST","VEIN","WARD","XRAY"],"HOUSE":["BATH","BEAM","BED","BELL","BUNK","CELL","DEN","DESK","DOOR","FAN","GATE","HALL","HOME","KEY","LAMP","LOFT","MAT","NOOK","PANE","PIPE","ROOF","ROOM","RUG","SHED","SILL","SINK","SOFA","STEP","TAP","TILE","VENT","WALL","YARD"],"INSECTS":["ANT","APHID","BUG","FLEA","FLY","GNAT","GRUB","LARVA","LICE","LOUSE","MIDGE","MITE","MOTH","NIT","PUPA","ROACH","TICK","WASP","WORM"],"INSTRUMENTS":["BOW","DRUM","FIFE","GONG","HARP","HORN","KEY","LUTE","LYRE","OBOE","PIPE","REED","SAX","TUBA","VIOL","VIOLIN"],"JEWELRY":["BAND","BEAD","CHAIN","CHARM","CLASP","CROWN","CUFF","GEM","GOLD","JADE","JEWEL","LINK","LOCKET","MEDAL","OPAL","PEARL","PIN","RING","RUBY","STUD","TIARA","TOPAZ"],"KITCHEN":["BAKE","BOIL","BOWL","CAN","CHEF","CHOP","COOK","CUP","DISH","FOOD","FORK","GAS","HEAT","ICE","JAR","JUG","LID","MAT","MEAL","MIX","MUG","MUGS","OIL","OVEN","PAN","PEEL","POT","POUR","RACK","RAG","SALT","SINK","SOAP","SOUP","STIR","TAP","TIN","TRAY","WOK"],"LANDFORMS":["BANK","BAY","BOG","CAVE","CAY","COVE","DALE","DUNE","FEN","GAP","GLEN","GULF","HILL","ISLE","LAKE","MESA","MOOR","PEAK","POND","REEF","RIFT","SEA","TOR","VALE"],"MAMMALS":["APE","BAT","BEAR","BOAR","BUCK","BULL","CALF","CAT","COLT","COON","COW","CUB","DEER","DOG","ELK","EWE","FAWN","FOAL","FOX","GNU","GOAT","HARE","HOG","KID","LION","LYNX","MINK","MOLE","MULE","ORCA","OXEN","PIG","PONY","PUG","PUMA","PUP","RAM","RAT","ROE","SEAL","SOW","VOLE","WOLF","YAK"],"METALS":["ALLOY","BRASS","GOLD","IRON","LEAD","ORE","STEEL","TIN","ZINC"],"MUSIC":["AIR","ALTO","ARIA","BAND","BAR","BASS","BEAT","BOP","CLEF","CODA","DRUM","DUB","DUET","ECHO","FIFE","FLAT","FOLK","FUNK","GIG","GONG","HARP","HORN","HUM","HYMN","JAM","JAZZ","KEY","LUTE","LYRE","MIDI","MIX","MOOD","NOTE","OBOE","OPUS","PIPE","PLAY","POP","PUNK","RAP","REED","RIFF","ROCK","SANG","SAX","SING","SKA","SOLO","SONG","SOUL","SUNG","SYNC","TONE","TRIO","TUBA","TUNE"],"NATURE":["AIR","ANT","ASH","BARK","BAY","BEAR","BEE","BIRD","BOG","BUD","BUG","BUSH","CAVE","CLAY","COLD","COVE","CROP","DALE","DAWN","DEER","DEW","DIRT","DUCK","DUNE","DUSK","DUST","ELM","FAWN","FERN","FIR","FIRE","FISH","FLY","FOG","FOX","FROG","GALE","GLEN","GOAT","GULF","HAIL","HARE","HAWK","HEAT","HERB","HILL","ICE","ISLE","IVY","LAKE","LAND","LAVA","LEAF","LILY","LION","LOAM","LOG","MIST","MOLE","MOON","MOOR","MOSS","MOTH","MUD","NEWT","OAK","OWL","PALM","PEA","PEAK","PINE","POND","RAIN","REED","REEF","ROCK","ROOT","ROSE","SAND","SEA","SEED","SKY","SNOW","SOIL","STAR","STEM","SUN","SWAN","TIDE","TOAD","TREE","VALE","VINE","WAVE","WEED","WILD","WIND","WOLF","WOOD","WORM"],"NAVIGATION":["ARC","EAST","GPS","HEAD","KNOT","LINE","LOG","MAP","MILE","PATH","POLE","PORT","ROAD","SAIL","SHIP","STAR","TURN","WAY","WEST","WIND"],"OCEANS":["BAY","CLAM","COD","COVE","CRAB","DEEP","DIVE","EEL","FIN","FISH","FOAM","GULF","ICE","KELP","NAVY","ORCA","PIER","PORT","RAY","REEF","SAIL","SALT","SAND","SEA","SEAL","SHIP","SURF","SWIM","TIDE","WAVE"],"OFFICE":["BAG","BOSS","BOX","CALL","CARD","CASE","CHAT","CLIP","COPY","DATA","DATE","DEAL","DESK","DOCS","FAX","FILE","FORM","GOAL","HIRE","HOUR","INK","JOB","KEY","LAMP","LIST","LOG","MAIL","MAP","MEET","MEMO","NAME","NOTE","PAD","PAGE","PIN","PLAN","POST","ROLE","ROOM","RULE","SIGN","TAB","TAG","TASK","TAX","TEAM","TIME","TYPE","WORK","ZOOM"],"PASTRIES":["BAGEL","BREAD","BUN","CAKE","CREPE","CRUST","DONUT","DOUGH","FUDGE","LOAF","MUFFIN","PIE","PUFF","ROLL","SCONE","TART","TORTE"],"PLANETS":["COMET","EARTH","MARS","MOON","ORBIT","PLUTO","SPACE","STAR","SUN","VENUS"],"PROFESSIONS":["AIDE","BOSS","CEO","CHEF","COOK","CREW","DEAN","DIVA","DOC","EXEC","HOST","MAID","MONK","POET","STAR","TEACHER","TECH","VET"],"REPTILES":["ADDER","ASP","BOA","COBRA","CROC","GECKO","LIZARD","MAMBA","NEWT","SKINK","SNAKE","TOAD","VIPER"],"SCHOOL":["ART","BAG","BELL","BOOK","BUS","CAMP","CLUB","CODE","DATA","DEAN","DESK","DORM","EXAM","FACT","FILE","FORM","GLUE","GYM","HALL","HOUR","IDEA","INK","LAB","LINE","LIST","LOCK","MAP","MATH","NOTE","PAD","PAGE","PASS","PEN","PIN","PLAN","PRO","QUIZ","READ","ROOM","SEAT","TAB","TEST","TEXT","TIME","TYPE","UNIT","WORD","WORK","YEAR"],"SCIENCE":["ACID","AIR","ATOM","BASE","BOND","CELL","CODE","CORE","DATA","DNA","DRUG","FACT","GAS","GENE","GERM","HEAT","ION","IRON","LAB","LAWS","LEAD","LED","LIFE","LIME","MASS","MATH","MIND","MOLE","NEON","NODE","NORM","OHM","POLE","PURE","RATE","RAY","RING","RNA","ROCK","ROOT","SALT","SCAN","SEED","SOIL","STAR","TEST","TIME","UNIT","VEIN","VOLT","WATT","WAVE","WIRE","WORK","XRAY","ZINC"],"SEASONS":["COLD","COOL","DAWN","DRY","DUSK","FALL","HAIL","HEAT","HOT","ICE","JULY","JUNE","LEAF","MIST","RAIN","SNOW","SUN","WARM","WET","WIND","WINTER"],"SKY":["AIR","ARC","BLUE","DAWN","DUSK","FOG","GALE","GLOW","GRAY","HAIL","HALO","HAZE","HIGH","KITE","MIST","MOON","RAIN","RAY","SKY","SNOW","STAR","SUN","VAST","WIND","WING"],"SOUNDS":["BANG","BARK","BASS","BEAT","BEEP","BELL","BLIP","BOOM","BOP","BUZZ","CHAT","CLAP","CRY","DIN","DING","DRUM","ECHO","FIZZ","GONG","HISS","HONK","HOOT","HOWL","HUM","JAZZ","MEOW","MOAN","MUTE","NOTE","PEEP","PING","PLAY","POP","PURR","RAP","RING","ROAR","ROCK","SANG","SIGH","SING","SNAP","SONG","TAP","THUD","TICK","TONE","TUNE","WAIL","YELL","YELP"],"SPACE":["ARC","DARK","DUST","GAS","HALO","ION","MARS","MASS","MOON","NOVA","ORB","RAY","RING","ROCK","SHIP","SKY","STAR","SUN","TIME","VAST","VOID","WAVE","ZERO"],"SPICES":["ANISE","BASIL","BAY","CHILI","CHIVE","CLOVE","CUMIN","CURRY","DILL","MACE","MINT","PEPPER","SAGE","SALT","SPICE","SUMAC","THYME"],"SPORTS":["BALL","BASE","BAT","BEAT","BIKE","BOWL","BOX","CLUB","CUP","DART","DIVE","DUNK","FAST","FOUL","GAME","GEAR","GOAL","GOLD","GOLF","GYM","HALF","HIKE","HIT","HOOP","JOG","JUMP","KICK","KITE","LAPS","LEAP","LOSS","LUGE","MEET","NET","OAR","PACE","PAR","PASS","PIN","PLAY","POLE","POLO","POOL","PRO","PUCK","PUNT","RACE","REP","RIDE","RING","ROW","RUN","SAIL","SET","SHOT","SKI","SLED","SPIN","SURF","SWIM","TAG","TEAM","TEE","TIME","TOUR","WALK","WAVE","WIN","WING","YOGA"],"THEATER":["ACT","ARIA","ART","ARTS","BOX","CAST","CLAP","CREW","CUE","DRUM","DUET","EXIT","FILM","FOIL","GIG","HALL","HERO","LINE","MASK","MIME","PART","PLAY","PLOT","PRO","PROP","ROLE","ROOM","ROW","SEAT","SET","SHOW","SING","SKIT","SOLO","SONG","SPOT","STAR","TALE","TAP","TEXT","TRIO","TUNE"],"TIME":["AGE","DATE","DAWN","DAY","DUSK","ERA","HOUR","JULY","JUNE","LATE","NOON","NOW","PAST","SEC","SOON","TERM","WEEK","YEAR"],"TOOLS":["AWL","AXE","BIT","BOLT","CLIP","CORD","DIE","FILE","FORK","GEAR","GLUE","GRIP","HACK","HOE","HOSE","IRON","JACK","JIG","KEY","KNOB","LAMP","LENS","LINE","LINK","LOCK","LOOM","MASK","MILL","MOLD","NAIL","NUT","PAD","PEG","PICK","PIN","PIPE","PLUG","POLE","PRY","PUMP","RACK","RAKE","RASP","REEL","RING","ROD","ROPE","RULE","SAND","SAW","SHIM","SLED","SNAP","SNIP","SPAN","TACK","TAP","TAPE","TIP","TOOL","TUBE","VISE","WIRE","WOOD"],"TRANSPORT":["AIR","AUTO","BIKE","BOAT","BUS","CAB","CAR","CART","CREW","DECK","DOCK","FARE","FAST","FLY","FUEL","GAS","GEAR","HAUL","HELM","HIKE","HULL","JEEP","JET","LANE","LIFT","LINE","LOAD","LOCK","MAIL","MAP","MAST","MILE","MOOR","MOVE","OAR","PACE","PARK","PASS","PATH","PIER","PORT","RAIL","RAMP","RIDE","RIG","ROAD","ROW","RUN","SAIL","SEAT","SHIP","SLED","SLIP","STOP","SUB","TAXI","TIRE","TOLL","TOUR","TRAM","TREK","TRIP","TUBE","TURN","VAN","WALK","WAVE","WAY","WING"],"VEGETABLES":["BEAN","BEANS","BEET","BEETS","CARROT","CHARD","CHILI","CHIVE","CORN","GOURD","KALE","LEEK","OKRA","ONION","PEA","PEAS","ROOT","SALAD","SEED","STALK","TARO","YAM","YAMS"],"VEHICLES":["AUTO","BIKE","BOAT","BUS","CAB","CAR","CART","JEEP","JET","LIFT","RAFT","RIG","SAIL","SHIP","SLED","SUB","TAXI","TRAM","VAN"],"WEATHER":["AIR","BLOW","COLD","COOL","DARK","DAWN","DEW","DRIP","DROP","DRY","DUSK","FALL","FLOW","FOG","GALE","GLOW","GRAY","GUST","HAIL","HALO","HAZE","HEAT","HIGH","HOT","ICE","MILD","MIST","POUR","PUFF","RAIN","RAY","SKY","SNOW","SOAK","SUN","WARM","WAVE","WET","WIND"]};
+
+    const hexCoords = [];
+    const coordToFlatIdx = {};
+    rowStructure.forEach((cols, r) => {
+        for (let c = 0; c < cols; c++) {
+            coordToFlatIdx[`${r},${c}`] = hexCoords.length;
+            hexCoords.push({ r, c });
+        }
+    });
+    const hexAdjacency = hexCoords.map(rc =>
+        getNeighbors(rc.r, rc.c).map(n => coordToFlatIdx[`${n.r},${n.c}`])
+    );
+
+    function gridContainsWord(chars, word) {
+        const wLen = word.length;
+        const firstChar = word[0];
+
+        function dfs(nodeIdx, pos, visitedMask) {
+            if (pos === wLen) return true;
+            const needed = word[pos];
+            const neighbors = hexAdjacency[nodeIdx];
+            for (let i = 0; i < neighbors.length; i++) {
+                const nb = neighbors[i];
+                const bit = 1 << nb;
+                if ((visitedMask & bit) === 0 && chars[nb] === needed) {
+                    if (dfs(nb, pos + 1, visitedMask | bit)) return true;
+                }
+            }
+            return false;
+        }
+
+        for (let i = 0; i < chars.length; i++) {
+            if (chars[i] === firstChar) {
+                if (dfs(i, 1, 1 << i)) return true;
+            }
+        }
+        return false;
+    }
+
+    function hasIncidentalCategoryWord(chars, bannedWords) {
+        for (let i = 0; i < bannedWords.length; i++) {
+            if (gridContainsWord(chars, bannedWords[i])) return true;
+        }
+        return false;
+    }
+
+    function generateCleanGridChars(puzzle) {
+        const catWords = CATEGORY_WORD_BANK[puzzle.category] || [];
+        const bannedWords = puzzle.solvable
+            ? catWords.filter(w => w !== puzzle.target)
+            : (catWords.includes(puzzle.target) ? catWords : [...catWords, puzzle.target]);
+
+        let fillerAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        let pathWord = puzzle.target;
+
+        if (!puzzle.solvable) {
+            pathWord = puzzle.target.slice(0, 3);
+            const forbiddenChars = new Set(puzzle.target.slice(3).split(""));
+            fillerAlphabet = fillerAlphabet.split("").filter(ch => !forbiddenChars.has(ch)).join("");
+        }
+
+        let fallbackChars = null;
+
+        for (let pathTry = 0; pathTry < 60; pathTry++) {
+            const path = createContiguousPath(pathWord);
+            const pathMap = {};
+            path.forEach(p => {
+                pathMap[coordToFlatIdx[`${p.r},${p.c}`]] = p.char;
+            });
+
+            const skeleton = hexCoords.map((_, idx) => pathMap[idx] || "");
+            if (hasIncidentalCategoryWord(skeleton, bannedWords)) continue;
+
+            for (let fillerTry = 0; fillerTry < 60; fillerTry++) {
+                const chars = hexCoords.map((_, idx) =>
+                    pathMap[idx] !== undefined
+                        ? pathMap[idx]
+                        : fillerAlphabet[Math.floor(Math.random() * fillerAlphabet.length)]
+                );
+                fallbackChars = chars;
+                if (!hasIncidentalCategoryWord(chars, bannedWords)) {
+                    return chars;
+                }
+            }
+        }
+
+        return fallbackChars || hexCoords.map(() => fillerAlphabet[Math.floor(Math.random() * fillerAlphabet.length)]);
+    }
+
     function loadPuzzle(puzzle) {
         currentPuzzle = puzzle;
         isTransitioning = false;
         setButtonsDisabled(false);
 
-        const caps = [...puzzle.caps];
-        if (!isPracticeMode && Math.random() > 0.5) {
-            caps.reverse();
-        }
-        capA = caps[0];
-        capB = caps[1];
-        curA = 0;
-        curB = 0;
-        selectedJug = "A";
-
-        trialClicks = 0;
-        trialMoves = 0;
-        actionHistory = [];
-        firstMoveLatencyMs = null;
-
+        document.getElementById("category-hint").innerText = puzzle.category;
         if (!isPracticeMode) {
             document.getElementById("trial-badge").innerText = `Trial ${currentTrialIdx + 1}`;
         }
         document.getElementById("current-score").innerText = currentScore;
-        document.getElementById("target-val").innerText = puzzle.target;
-        document.getElementById("maxA").innerText = capA;
-        document.getElementById("maxB").innerText = capB;
         setFeedback("", "");
 
-        const maxCap = Math.max(capA, capB);
-        const maxHeightPx = window.innerWidth <= 640 ? 155 : 190;
-        document.getElementById("jugA").style.height = Math.max(60, Math.round((capA / maxCap) * maxHeightPx)) + "px";
-        document.getElementById("jugB").style.height = Math.max(60, Math.round((capB / maxCap) * maxHeightPx)) + "px";
+        currentSelection = [];
+        selectedPathHistory = [];
+        gridData = [];
+        trialClicks = 0;
+        validMoves = 0;
+        clearCount = 0;
+        incorrectSubmitCount = 0;
+        firstMoveLatencyMs = null;
 
-        updateSelectionUI();
-        updateWaterUI();
+        const svgContainer = document.getElementById("svg-container");
+        svgContainer.innerHTML = "";
+
+        const cleanChars = generateCleanGridChars(puzzle);
+
+        hexCoords.forEach((rc, idx) => {
+            const r = rc.r;
+            const c = rc.c;
+            const char = cleanChars[idx];
+            const id = `hex-${r}-${c}`;
+            let cx = (c * hexWidth) + hexWidth;
+            if (r % 2 === 0) cx += hexWidth / 2;
+            let cy = (r * yOffset) + hexRadius;
+            gridData.push({ r, c, char, id, cx, cy });
+        });
+
+        renderResponsiveSVG();
+        updateWordDisplay();
         trialStartTime = performance.now();
     }
-
     function recordFirstMove() {
         if (firstMoveLatencyMs === null) {
             firstMoveLatencyMs = Math.round(performance.now() - trialStartTime);
